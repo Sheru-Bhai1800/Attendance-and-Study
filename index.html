@@ -1,0 +1,1322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Study &amp; Attendance Tracker</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    .status-pill input:checked + span {
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 antialiased min-h-screen">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+    <!-- Header -->
+    <header class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
+      <div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">Study &amp; Attendance Tracker</h1>
+          <span id="storageBadge" class="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+            Auto-saved locally
+          </span>
+        </div>
+        <p class="text-sm text-slate-500 mt-1">Track your attendance and study time separately, with automatic daily calculations and pie chart analytics.</p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <input id="importFileInput" type="file" accept=".json,.txt,application/json,text/plain" class="hidden" />
+        <button id="importBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-lg hover:bg-indigo-100 transition-colors cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M17 8l-5-5m0 0L7 8m5-5v12"/></svg>
+          Import JSON / TXT
+        </button>
+        <button id="exportJsonBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer">
+          <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/></svg>
+          Export JSON
+        </button>
+        <button id="exportTxtBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer">
+          <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/></svg>
+          Export TXT
+        </button>
+        <button id="exportCsvBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer">
+          <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/></svg>
+          Export CSV
+        </button>
+        <button id="clearAllBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-rose-600 bg-white border border-rose-200 rounded-lg hover:bg-rose-50 transition-colors cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+          Clear All
+        </button>
+      </div>
+    </header>
+
+    <!-- KPI Summary Row -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <p class="text-xs font-medium uppercase tracking-wider text-indigo-600">Total Time Studied</p>
+        <p id="kpiTotalTime" class="text-2xl font-bold text-slate-900 mt-1">0h 0m</p>
+        <p id="kpiStudyMeta" class="text-xs text-slate-500 mt-1">0 sessions across 0 days</p>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <p class="text-xs font-medium uppercase tracking-wider text-emerald-600">Present</p>
+        <p id="kpiPresentPct" class="text-2xl font-bold text-slate-900 mt-1">0%</p>
+        <p id="kpiPresentCount" class="text-xs text-slate-500 mt-1">0 days</p>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <p class="text-xs font-medium uppercase tracking-wider text-rose-600">Absent</p>
+        <p id="kpiAbsentPct" class="text-2xl font-bold text-slate-900 mt-1">0%</p>
+        <p id="kpiAbsentCount" class="text-xs text-slate-500 mt-1">0 days</p>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <p class="text-xs font-medium uppercase tracking-wider text-amber-600">Holiday</p>
+        <p id="kpiHolidayPct" class="text-2xl font-bold text-slate-900 mt-1">0%</p>
+        <p id="kpiHolidayCount" class="text-xs text-slate-500 mt-1">0 days</p>
+      </div>
+    </section>
+
+    <!-- Total Time Studied Breakdown (Today, This Week, This Month, Custom Range) -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm mb-6">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="grid grid-cols-3 gap-3 sm:gap-4 flex-1">
+          <div class="rounded-xl bg-indigo-50/70 border border-indigo-100 p-3">
+            <p class="text-[11px] font-medium uppercase tracking-wider text-indigo-600">Today</p>
+            <p id="totalTodayTime" class="text-lg font-bold text-slate-900 mt-0.5">0h 0m</p>
+          </div>
+          <div class="rounded-xl bg-indigo-50/70 border border-indigo-100 p-3">
+            <p class="text-[11px] font-medium uppercase tracking-wider text-indigo-600">This Week</p>
+            <p id="totalWeekTime" class="text-lg font-bold text-slate-900 mt-0.5">0h 0m</p>
+          </div>
+          <div class="rounded-xl bg-indigo-50/70 border border-indigo-100 p-3">
+            <p class="text-[11px] font-medium uppercase tracking-wider text-indigo-600">This Month</p>
+            <p id="totalMonthTime" class="text-lg font-bold text-slate-900 mt-0.5">0h 0m</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-end gap-2.5 pt-3 lg:pt-0 border-t lg:border-t-0 lg:border-l border-slate-100 lg:pl-5">
+          <div>
+            <label for="rangeStartDate" class="block text-[11px] font-medium text-slate-500 mb-1">From</label>
+            <input id="rangeStartDate" type="date" class="px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white" />
+          </div>
+          <div>
+            <label for="rangeEndDate" class="block text-[11px] font-medium text-slate-500 mb-1">To</label>
+            <input id="rangeEndDate" type="date" class="px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white" />
+          </div>
+          <div class="rounded-xl bg-slate-100 px-3 py-1.5">
+            <p class="text-[10px] font-medium uppercase tracking-wider text-slate-500">Range Total</p>
+            <p id="totalRangeTime" class="text-sm font-bold text-indigo-700">0h 0m</p>
+          </div>
+          <button id="resetRangeBtn" type="button" class="px-2.5 py-1.5 text-xs font-medium text-slate-600 bg-white border border-slate-200 rounded-lg hover:bg-slate-100 transition cursor-pointer">Reset</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Top Workspace: Separate Attendance Form + Separate Study Time Form + Pie Chart -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-6">
+      <!-- Left Column: Two Separate Forms -->
+      <div class="lg:col-span-7 space-y-6">
+        <!-- 1. Separate Attendance Form -->
+        <section class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 id="attFormHeading" class="text-lg font-semibold text-slate-900">1. Mark Attendance</h2>
+              <p class="text-xs text-slate-500">Log whether you were Present, Absent, or on Holiday for a date.</p>
+            </div>
+            <button id="cancelAttEditBtn" type="button" class="hidden text-xs font-medium text-slate-500 hover:text-slate-800 underline cursor-pointer">Cancel edit</button>
+          </div>
+
+          <form id="attendanceForm" class="space-y-4">
+            <input type="hidden" id="editAttId" value="" />
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="attDate" class="block text-xs font-medium text-slate-700 mb-1.5">Date</label>
+                <input id="attDate" type="date" required class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition" />
+              </div>
+
+              <div>
+                <span class="block text-xs font-medium text-slate-700 mb-1.5">Attendance Status</span>
+                <div class="grid grid-cols-3 gap-2">
+                  <label class="status-pill cursor-pointer">
+                    <input type="radio" name="attStatus" value="present" checked class="sr-only peer" />
+                    <span class="block text-center py-2 px-2 text-xs font-medium rounded-xl border border-slate-200 bg-slate-50 text-slate-600 peer-checked:bg-emerald-50 peer-checked:border-emerald-500 peer-checked:text-emerald-700 transition">Present</span>
+                  </label>
+                  <label class="status-pill cursor-pointer">
+                    <input type="radio" name="attStatus" value="absent" class="sr-only peer" />
+                    <span class="block text-center py-2 px-2 text-xs font-medium rounded-xl border border-slate-200 bg-slate-50 text-slate-600 peer-checked:bg-rose-50 peer-checked:border-rose-500 peer-checked:text-rose-700 transition">Absent</span>
+                  </label>
+                  <label class="status-pill cursor-pointer">
+                    <input type="radio" name="attStatus" value="holiday" class="sr-only peer" />
+                    <span class="block text-center py-2 px-2 text-xs font-medium rounded-xl border border-slate-200 bg-slate-50 text-slate-600 peer-checked:bg-amber-50 peer-checked:border-amber-500 peer-checked:text-amber-700 transition">Holiday</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label for="attNote" class="block text-xs font-medium text-slate-700 mb-1.5">Attendance Note (Optional)</label>
+              <input id="attNote" type="text" placeholder="e.g., Regular study day, sick leave, festival holiday..." class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition" />
+            </div>
+
+            <p id="attFormError" class="hidden text-xs text-rose-600 font-medium"></p>
+
+            <div class="flex justify-end">
+              <button id="attSubmitBtn" type="submit" class="w-full sm:w-auto px-5 py-2.5 text-sm font-semibold text-white bg-emerald-600 rounded-xl hover:bg-emerald-700 active:scale-[0.99] transition cursor-pointer shadow-sm">
+                Save Attendance
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <!-- 2. Separate Study Time Form -->
+        <section class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 id="studyFormHeading" class="text-lg font-semibold text-slate-900">2. Log Study Time</h2>
+              <p class="text-xs text-slate-500">Add time studied, date, and detailed notes on what you studied.</p>
+            </div>
+            <button id="cancelStudyEditBtn" type="button" class="hidden text-xs font-medium text-slate-500 hover:text-slate-800 underline cursor-pointer">Cancel edit</button>
+          </div>
+
+          <form id="studyForm" class="space-y-4">
+            <input type="hidden" id="editStudyId" value="" />
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="studyDate" class="block text-xs font-medium text-slate-700 mb-1.5">Date</label>
+                <input id="studyDate" type="date" required class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" />
+              </div>
+
+              <div>
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                  <span class="text-xs font-medium text-slate-700">Time Studied</span>
+                  <div class="flex items-center gap-1">
+                    <button type="button" data-add-mins="30" class="preset-time-btn px-2 py-0.5 text-[11px] font-medium bg-indigo-50 text-indigo-700 rounded-md hover:bg-indigo-100 transition cursor-pointer">+30m</button>
+                    <button type="button" data-add-mins="60" class="preset-time-btn px-2 py-0.5 text-[11px] font-medium bg-indigo-50 text-indigo-700 rounded-md hover:bg-indigo-100 transition cursor-pointer">+1h</button>
+                    <button type="button" data-add-mins="120" class="preset-time-btn px-2 py-0.5 text-[11px] font-medium bg-indigo-50 text-indigo-700 rounded-md hover:bg-indigo-100 transition cursor-pointer">+2h</button>
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <div class="relative">
+                    <input id="studyHours" type="number" min="0" max="24" value="1" class="w-full px-3 py-2 pr-10 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" />
+                    <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-400 pointer-events-none">hrs</span>
+                  </div>
+                  <div class="relative">
+                    <input id="studyMinutes" type="number" min="0" max="59" value="30" class="w-full px-3 py-2 pr-11 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" />
+                    <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-400 pointer-events-none">mins</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label for="studyNotes" class="block text-xs font-medium text-slate-700 mb-1.5">What I Studied (Detailed Text)</label>
+              <textarea id="studyNotes" rows="3" placeholder="Write detailed notes: subjects, chapters, concepts learned, practice problems solved..." class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition resize-y"></textarea>
+            </div>
+
+            <p id="studyFormError" class="hidden text-xs text-rose-600 font-medium"></p>
+
+            <div class="flex justify-end">
+              <button id="studySubmitBtn" type="submit" class="w-full sm:w-auto px-5 py-2.5 text-sm font-semibold text-white bg-indigo-600 rounded-xl hover:bg-indigo-700 active:scale-[0.99] transition cursor-pointer shadow-sm">
+                Add Study Time
+              </button>
+            </div>
+          </form>
+        </section>
+      </div>
+
+      <!-- Right Column: Attendance Pie Chart -->
+      <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm flex flex-col">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h2 class="text-lg font-semibold text-slate-900">Attendance Pie Chart</h2>
+            <p class="text-xs text-slate-500">Percent of days Present, Absent, and Holiday</p>
+          </div>
+          <span id="chartTotalBadge" class="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">0 days</span>
+        </div>
+
+        <div class="relative h-72 flex-1 flex items-center justify-center my-2">
+          <canvas id="attendancePieChart"></canvas>
+          <div id="chartEmptyState" class="hidden text-center text-sm text-slate-400 px-4">
+            No attendance days logged yet. Mark attendance to see your pie chart.
+          </div>
+        </div>
+
+        <!-- Percentage Legend Summary -->
+        <div class="grid grid-cols-3 gap-2 mt-4 pt-4 border-t border-slate-100 text-center">
+          <div class="p-2.5 rounded-xl bg-emerald-50/70">
+            <div class="flex items-center justify-center gap-1.5 text-xs font-medium text-emerald-700">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+              Present
+            </div>
+            <p id="legendPresentPct" class="text-base font-bold text-slate-900 mt-0.5">0%</p>
+          </div>
+          <div class="p-2.5 rounded-xl bg-rose-50/70">
+            <div class="flex items-center justify-center gap-1.5 text-xs font-medium text-rose-700">
+              <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+              Absent
+            </div>
+            <p id="legendAbsentPct" class="text-base font-bold text-slate-900 mt-0.5">0%</p>
+          </div>
+          <div class="p-2.5 rounded-xl bg-amber-50/70">
+            <div class="flex items-center justify-center gap-1.5 text-xs font-medium text-amber-700">
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+              Holiday
+            </div>
+            <p id="legendHolidayPct" class="text-base font-bold text-slate-900 mt-0.5">0%</p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Bottom Section: Separate Attendance Log & Separate Study Time Log -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Attendance Log (Separate) -->
+      <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+        <div class="flex flex-col gap-3 mb-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-lg font-semibold text-slate-900">Attendance Log</h2>
+              <p class="text-xs text-slate-500">Calculated status per date</p>
+            </div>
+            <span id="attLogCount" class="text-xs font-medium text-slate-500">0 records</span>
+          </div>
+
+          <div class="flex items-center bg-slate-100 p-0.5 rounded-lg text-xs font-medium w-fit" role="group" aria-label="Filter attendance">
+            <button type="button" data-att-filter="all" class="att-filter-btn px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-sm cursor-pointer">All</button>
+            <button type="button" data-att-filter="present" class="att-filter-btn px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 cursor-pointer">Present</button>
+            <button type="button" data-att-filter="absent" class="att-filter-btn px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 cursor-pointer">Absent</button>
+            <button type="button" data-att-filter="holiday" class="att-filter-btn px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 cursor-pointer">Holiday</button>
+          </div>
+        </div>
+
+        <div id="attendanceLogList" class="space-y-2.5"></div>
+        <div id="emptyAttState" class="hidden text-center py-8 text-sm text-slate-400">
+          No attendance records found.
+        </div>
+      </section>
+
+      <!-- Study Time Log (Separate, Calculated per Date) -->
+      <section class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-lg font-semibold text-slate-900">Study Time Log</h2>
+            <p class="text-xs text-slate-500">Total time studied calculated per date with detailed notes</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="filteredStudyTotalBadge" class="inline-flex items-center px-2.5 py-1 text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-100 rounded-lg">Showing: 0h 0m</span>
+            <input id="studySearchInput" type="search" placeholder="Search notes or date..." class="px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white w-full sm:w-52" />
+          </div>
+        </div>
+
+        <div id="studyLogList" class="space-y-3"></div>
+        <div id="emptyStudyState" class="hidden text-center py-8 text-sm text-slate-400">
+          No study sessions found.
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- In-page Confirmation Modal -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-sm w-full p-5 shadow-xl">
+      <h3 id="confirmTitle" class="text-base font-semibold text-slate-900">Confirm action</h3>
+      <p id="confirmMessage" class="text-sm text-slate-600 mt-1.5"></p>
+      <div class="flex items-center justify-end gap-2 mt-5">
+        <button id="confirmCancelBtn" type="button" class="px-3.5 py-2 text-xs font-medium text-slate-700 bg-slate-100 rounded-lg hover:bg-slate-200 transition cursor-pointer">Cancel</button>
+        <button id="confirmOkBtn" type="button" class="px-3.5 py-2 text-xs font-medium text-white bg-rose-600 rounded-lg hover:bg-rose-700 transition cursor-pointer">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Import Mode Modal (Replace or Merge) -->
+  <div id="importModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-5 shadow-xl">
+      <h3 class="text-base font-semibold text-slate-900">Import Data</h3>
+      <p id="importSummaryText" class="text-sm text-slate-600 mt-1.5"></p>
+      <div class="flex flex-wrap items-center justify-end gap-2 mt-5">
+        <button id="importCancelBtn" type="button" class="px-3.5 py-2 text-xs font-medium text-slate-700 bg-slate-100 rounded-lg hover:bg-slate-200 transition cursor-pointer">Cancel</button>
+        <button id="importMergeBtn" type="button" class="px-3.5 py-2 text-xs font-medium text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-lg hover:bg-indigo-100 transition cursor-pointer">Merge with Existing</button>
+        <button id="importReplaceBtn" type="button" class="px-3.5 py-2 text-xs font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition cursor-pointer">Replace All</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-40 bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg transition-opacity"></div>
+
+  <script>
+    const STORAGE_KEY = 'study_attendance_separate_v1';
+
+    const SAMPLE_DATA = {
+      attendance: [
+        { id: 'att-1', date: '2026-12-01', status: 'present', note: 'Regular study day' },
+        { id: 'att-2', date: '2026-12-02', status: 'present', note: 'Full day focus' },
+        { id: 'att-3', date: '2026-12-03', status: 'absent', note: 'Was unwell and took rest' },
+        { id: 'att-4', date: '2026-12-04', status: 'holiday', note: 'Family gathering / break day' },
+        { id: 'att-5', date: '2026-12-05', status: 'present', note: 'Weekend study session' }
+      ],
+      studySessions: [
+        {
+          id: 'study-1',
+          date: '2026-12-01',
+          minutes: 150,
+          notes: 'Data Structures & Algorithms: Reviewed binary search trees, balanced AVL rotations, and solved 4 LeetCode medium problems on tree traversal.'
+        },
+        {
+          id: 'study-2',
+          date: '2026-12-02',
+          minutes: 195,
+          notes: 'System Design & SQL: Studied database indexing (B-trees vs hash indexes), query execution plans, and practiced complex window functions.'
+        },
+        {
+          id: 'study-3',
+          date: '2026-12-05',
+          minutes: 120,
+          notes: 'JavaScript & Web APIs: Built interactive charts with Chart.js, practiced async/await error handling, and reviewed responsive CSS Grid layouts.'
+        }
+      ]
+    };
+
+    let state = {
+      attendance: [],
+      studySessions: []
+    };
+
+    let activeAttFilter = 'all';
+    let studySearchQuery = '';
+    let pieChart = null;
+    let pendingConfirmAction = null;
+    let pendingImportData = null;
+
+    // DOM Elements - Attendance Form
+    const attendanceForm = document.getElementById('attendanceForm');
+    const editAttIdEl = document.getElementById('editAttId');
+    const attFormHeadingEl = document.getElementById('attFormHeading');
+    const cancelAttEditBtn = document.getElementById('cancelAttEditBtn');
+    const attDateEl = document.getElementById('attDate');
+    const attNoteEl = document.getElementById('attNote');
+    const attFormErrorEl = document.getElementById('attFormError');
+    const attSubmitBtn = document.getElementById('attSubmitBtn');
+
+    // DOM Elements - Study Form
+    const studyForm = document.getElementById('studyForm');
+    const editStudyIdEl = document.getElementById('editStudyId');
+    const studyFormHeadingEl = document.getElementById('studyFormHeading');
+    const cancelStudyEditBtn = document.getElementById('cancelStudyEditBtn');
+    const studyDateEl = document.getElementById('studyDate');
+    const studyHoursEl = document.getElementById('studyHours');
+    const studyMinutesEl = document.getElementById('studyMinutes');
+    const studyNotesEl = document.getElementById('studyNotes');
+    const studyFormErrorEl = document.getElementById('studyFormError');
+    const studySubmitBtn = document.getElementById('studySubmitBtn');
+
+    // DOM Elements - Logs & Controls
+    const attendanceLogListEl = document.getElementById('attendanceLogList');
+    const emptyAttStateEl = document.getElementById('emptyAttState');
+    const attLogCountEl = document.getElementById('attLogCount');
+    const studyLogListEl = document.getElementById('studyLogList');
+    const emptyStudyStateEl = document.getElementById('emptyStudyState');
+    const studySearchInputEl = document.getElementById('studySearchInput');
+    const rangeStartDateEl = document.getElementById('rangeStartDate');
+    const rangeEndDateEl = document.getElementById('rangeEndDate');
+    const resetRangeBtn = document.getElementById('resetRangeBtn');
+    const filteredStudyTotalBadgeEl = document.getElementById('filteredStudyTotalBadge');
+    const storageBadgeEl = document.getElementById('storageBadge');
+    const importBtn = document.getElementById('importBtn');
+    const importFileInput = document.getElementById('importFileInput');
+    const exportJsonBtn = document.getElementById('exportJsonBtn');
+    const exportTxtBtn = document.getElementById('exportTxtBtn');
+    const exportCsvBtn = document.getElementById('exportCsvBtn');
+    const clearAllBtn = document.getElementById('clearAllBtn');
+    const confirmModal = document.getElementById('confirmModal');
+    const confirmTitle = document.getElementById('confirmTitle');
+    const confirmMessage = document.getElementById('confirmMessage');
+    const confirmCancelBtn = document.getElementById('confirmCancelBtn');
+    const confirmOkBtn = document.getElementById('confirmOkBtn');
+    const importModal = document.getElementById('importModal');
+    const importSummaryText = document.getElementById('importSummaryText');
+    const importCancelBtn = document.getElementById('importCancelBtn');
+    const importMergeBtn = document.getElementById('importMergeBtn');
+    const importReplaceBtn = document.getElementById('importReplaceBtn');
+    const toastEl = document.getElementById('toast');
+
+    function getTodayISO() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw !== null) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.attendance) && Array.isArray(parsed.studySessions)) {
+            state = parsed;
+            return;
+          }
+        }
+      } catch (e) {
+        storageBadgeEl.classList.add('hidden');
+      }
+      state = {
+        attendance: SAMPLE_DATA.attendance.map(a => ({ ...a })),
+        studySessions: SAMPLE_DATA.studySessions.map(s => ({ ...s }))
+      };
+      saveState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        storageBadgeEl.classList.remove('hidden');
+      } catch (e) {
+        storageBadgeEl.classList.add('hidden');
+      }
+    }
+
+    function formatMinutes(totalMins) {
+      const safe = Math.max(0, Math.round(totalMins || 0));
+      const h = Math.floor(safe / 60);
+      const m = safe % 60;
+      return `${h}h ${m}m`;
+    }
+
+    function formatDisplayDate(isoDate) {
+      if (!isoDate) return '';
+      const [y, m, d] = isoDate.split('-').map(Number);
+      const dt = new Date(y, (m || 1) - 1, d || 1);
+      return dt.toLocaleDateString('en-US', {
+        weekday: 'short',
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric'
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.remove('hidden');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => {
+        toastEl.classList.add('hidden');
+      }, 2800);
+    }
+
+    function downloadTextFile(filename, content, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function getSelectedAttStatus() {
+      const checked = document.querySelector('input[name="attStatus"]:checked');
+      return checked ? checked.value : 'present';
+    }
+
+    function setSelectedAttStatus(status) {
+      const radio = document.querySelector(`input[name="attStatus"][value="${status}"]`);
+      if (radio) radio.checked = true;
+    }
+
+    function getStatusBadge(status) {
+      if (status === 'present') {
+        return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">Present</span>';
+      }
+      if (status === 'absent') {
+        return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200">Absent</span>';
+      }
+      return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200">Holiday</span>';
+    }
+
+    function calculateStudyByDate() {
+      const map = new Map();
+      for (const s of state.studySessions) {
+        if (!s.date) continue;
+        if (!map.has(s.date)) {
+          map.set(s.date, {
+            date: s.date,
+            totalMinutes: 0,
+            sessions: []
+          });
+        }
+        const day = map.get(s.date);
+        day.totalMinutes += Number(s.minutes) || 0;
+        day.sessions.push(s);
+      }
+      return Array.from(map.values()).sort((a, b) => b.date.localeCompare(a.date));
+    }
+
+    function renderAll() {
+      const sortedAtt = [...state.attendance].sort((a, b) => b.date.localeCompare(a.date));
+      const totalAttDays = sortedAtt.length;
+      let presentDays = 0;
+      let absentDays = 0;
+      let holidayDays = 0;
+
+      for (const a of sortedAtt) {
+        if (a.status === 'present') presentDays++;
+        else if (a.status === 'absent') absentDays++;
+        else if (a.status === 'holiday') holidayDays++;
+      }
+
+      const pct = (count) => totalAttDays > 0 ? Math.round((count / totalAttDays) * 1000) / 10 : 0;
+      const presentPct = pct(presentDays);
+      const absentPct = pct(absentDays);
+      const holidayPct = pct(holidayDays);
+
+      const studyDays = calculateStudyByDate();
+      const totalStudyMinutes = state.studySessions.reduce((sum, s) => sum + (Number(s.minutes) || 0), 0);
+      const sessionCount = state.studySessions.length;
+
+      document.getElementById('kpiTotalTime').textContent = formatMinutes(totalStudyMinutes);
+      renderTimeBreakdowns();
+      document.getElementById('kpiStudyMeta').textContent = `${sessionCount} ${sessionCount === 1 ? 'session' : 'sessions'} across ${studyDays.length} ${studyDays.length === 1 ? 'day' : 'days'}`;
+      document.getElementById('kpiPresentPct').textContent = `${presentPct}%`;
+      document.getElementById('kpiPresentCount').textContent = `${presentDays} ${presentDays === 1 ? 'day' : 'days'}`;
+      document.getElementById('kpiAbsentPct').textContent = `${absentPct}%`;
+      document.getElementById('kpiAbsentCount').textContent = `${absentDays} ${absentDays === 1 ? 'day' : 'days'}`;
+      document.getElementById('kpiHolidayPct').textContent = `${holidayPct}%`;
+      document.getElementById('kpiHolidayCount').textContent = `${holidayDays} ${holidayDays === 1 ? 'day' : 'days'}`;
+
+      document.getElementById('chartTotalBadge').textContent = `${totalAttDays} ${totalAttDays === 1 ? 'day' : 'days'}`;
+      document.getElementById('legendPresentPct').textContent = `${presentPct}%`;
+      document.getElementById('legendAbsentPct').textContent = `${absentPct}%`;
+      document.getElementById('legendHolidayPct').textContent = `${holidayPct}%`;
+
+      renderPieChart(presentDays, absentDays, holidayDays, totalAttDays);
+      renderAttendanceLog(sortedAtt);
+      renderStudyLog(studyDays);
+    }
+
+    function renderPieChart(presentDays, absentDays, holidayDays, totalDays) {
+      const canvas = document.getElementById('attendancePieChart');
+      const emptyEl = document.getElementById('chartEmptyState');
+
+      if (totalDays === 0) {
+        canvas.classList.add('hidden');
+        emptyEl.classList.remove('hidden');
+        if (pieChart) {
+          pieChart.destroy();
+          pieChart = null;
+        }
+        return;
+      }
+
+      canvas.classList.remove('hidden');
+      emptyEl.classList.add('hidden');
+
+      const dataValues = [presentDays, absentDays, holidayDays];
+
+      if (pieChart) {
+        pieChart.data.datasets[0].data = dataValues;
+        pieChart.update();
+        return;
+      }
+
+      if (typeof Chart === 'undefined') return;
+
+      pieChart = new Chart(canvas.getContext('2d'), {
+        type: 'pie',
+        data: {
+          labels: ['Present', 'Absent', 'Holiday'],
+          datasets: [{
+            data: dataValues,
+            backgroundColor: ['#10b981', '#f43f5e', '#f59e0b'],
+            borderColor: '#ffffff',
+            borderWidth: 2,
+            hoverOffset: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  const total = ctx.dataset.data.reduce((a, b) => a + b, 0);
+                  const val = ctx.raw || 0;
+                  const p = total > 0 ? ((val / total) * 100).toFixed(1) : '0.0';
+                  return ` ${ctx.label}: ${val} ${val === 1 ? 'day' : 'days'} (${p}%)`;
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function renderAttendanceLog(sortedAtt) {
+      const filtered = sortedAtt.filter(a => activeAttFilter === 'all' || a.status === activeAttFilter);
+      attLogCountEl.textContent = `${filtered.length} ${filtered.length === 1 ? 'record' : 'records'}`;
+
+      if (filtered.length === 0) {
+        attendanceLogListEl.innerHTML = '';
+        emptyAttStateEl.classList.remove('hidden');
+        return;
+      }
+
+      emptyAttStateEl.classList.add('hidden');
+      attendanceLogListEl.innerHTML = filtered.map(a => `
+        <div class="rounded-xl border border-slate-200 bg-slate-50/50 p-3 flex items-start justify-between gap-3 hover:border-slate-300 transition">
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-sm font-semibold text-slate-900">${escapeHtml(formatDisplayDate(a.date))}</span>
+              ${getStatusBadge(a.status)}
+            </div>
+            ${a.note ? `<p class="text-xs text-slate-600 mt-1 break-words">${escapeHtml(a.note)}</p>` : ''}
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" data-att-action="edit" data-id="${escapeHtml(a.id)}" class="px-2 py-1 text-xs font-medium text-slate-600 bg-white border border-slate-200 hover:bg-slate-100 rounded-lg transition cursor-pointer">Edit</button>
+            <button type="button" data-att-action="delete" data-id="${escapeHtml(a.id)}" class="px-2 py-1 text-xs font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-lg transition cursor-pointer">Delete</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderStudyLog(studyDays) {
+      const q = studySearchQuery.trim().toLowerCase();
+      const filtered = studyDays.filter(day => {
+        if (!q) return true;
+        const dateMatch = day.date.toLowerCase().includes(q) || formatDisplayDate(day.date).toLowerCase().includes(q);
+        const notesMatch = day.sessions.some(s => (s.notes || '').toLowerCase().includes(q));
+        return dateMatch || notesMatch;
+      });
+
+      const filteredMinutes = filtered.reduce((sum, day) => sum + day.totalMinutes, 0);
+      filteredStudyTotalBadgeEl.textContent = `Showing: ${formatMinutes(filteredMinutes)}`;
+
+      if (filtered.length === 0) {
+        studyLogListEl.innerHTML = '';
+        emptyStudyStateEl.classList.remove('hidden');
+        return;
+      }
+
+      emptyStudyStateEl.classList.add('hidden');
+      studyLogListEl.innerHTML = filtered.map(day => {
+        const sessionsHtml = day.sessions.map(s => `
+          <div class="pt-2.5 mt-2.5 border-t border-slate-100 first:pt-0 first:mt-0 first:border-t-0 flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+            <div class="flex-1 min-w-0">
+              ${day.sessions.length > 1 ? `<span class="inline-block mb-1 text-[11px] font-semibold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-md">${formatMinutes(s.minutes)}</span>` : ''}
+              <p class="text-sm text-slate-700 whitespace-pre-wrap break-words leading-relaxed">${s.notes ? escapeHtml(s.notes) : '<span class="italic text-slate-400">No study notes recorded.</span>'}</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" data-study-action="edit" data-id="${escapeHtml(s.id)}" class="px-2.5 py-1 text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition cursor-pointer">Edit</button>
+              <button type="button" data-study-action="delete" data-id="${escapeHtml(s.id)}" class="px-2.5 py-1 text-xs font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-lg transition cursor-pointer">Delete</button>
+            </div>
+          </div>
+        `).join('');
+
+        return `
+          <article class="rounded-xl border border-slate-200 bg-slate-50/50 p-4 hover:border-slate-300 transition">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+              <h3 class="text-sm font-semibold text-slate-900">${escapeHtml(formatDisplayDate(day.date))}</h3>
+              <div class="flex items-center gap-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg border border-indigo-100">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2"/></svg>
+                <span>Total: ${formatMinutes(day.totalMinutes)}</span>
+              </div>
+            </div>
+            <div class="bg-white rounded-lg border border-slate-100 p-3">
+              ${sessionsHtml}
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function resetAttendanceForm() {
+      editAttIdEl.value = '';
+      attFormHeadingEl.textContent = '1. Mark Attendance';
+      attSubmitBtn.textContent = 'Save Attendance';
+      cancelAttEditBtn.classList.add('hidden');
+      attDateEl.value = getTodayISO();
+      setSelectedAttStatus('present');
+      attNoteEl.value = '';
+      attFormErrorEl.classList.add('hidden');
+    }
+
+    function resetStudyForm() {
+      editStudyIdEl.value = '';
+      studyFormHeadingEl.textContent = '2. Log Study Time';
+      studySubmitBtn.textContent = 'Add Study Time';
+      cancelStudyEditBtn.classList.add('hidden');
+      studyDateEl.value = getTodayISO();
+      studyHoursEl.value = 1;
+      studyMinutesEl.value = 30;
+      studyNotesEl.value = '';
+      studyFormErrorEl.classList.add('hidden');
+    }
+
+    function startEditAttendance(id) {
+      const item = state.attendance.find(a => a.id === id);
+      if (!item) return;
+      editAttIdEl.value = item.id;
+      attFormHeadingEl.textContent = 'Edit Attendance';
+      attSubmitBtn.textContent = 'Update Attendance';
+      cancelAttEditBtn.classList.remove('hidden');
+      attDateEl.value = item.date;
+      setSelectedAttStatus(item.status);
+      attNoteEl.value = item.note || '';
+      attFormErrorEl.classList.add('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function startEditStudy(id) {
+      const item = state.studySessions.find(s => s.id === id);
+      if (!item) return;
+      editStudyIdEl.value = item.id;
+      studyFormHeadingEl.textContent = 'Edit Study Time';
+      studySubmitBtn.textContent = 'Update Study Time';
+      cancelStudyEditBtn.classList.remove('hidden');
+      studyDateEl.value = item.date;
+      const mins = Number(item.minutes) || 0;
+      studyHoursEl.value = Math.floor(mins / 60);
+      studyMinutesEl.value = mins % 60;
+      studyNotesEl.value = item.notes || '';
+      studyFormErrorEl.classList.add('hidden');
+      studyForm.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function openConfirmModal(title, message, onConfirm) {
+      confirmTitle.textContent = title;
+      confirmMessage.textContent = message;
+      pendingConfirmAction = onConfirm;
+      confirmModal.classList.remove('hidden');
+    }
+
+    function closeConfirmModal() {
+      confirmModal.classList.add('hidden');
+      pendingConfirmAction = null;
+    }
+
+    // Export TXT builder & parser
+    function buildTxtExport() {
+      const sortedAtt = [...state.attendance].sort((a, b) => a.date.localeCompare(b.date));
+      const sortedStudy = [...state.studySessions].sort((a, b) => a.date.localeCompare(b.date));
+      const totalMins = sortedStudy.reduce((sum, s) => sum + (Number(s.minutes) || 0), 0);
+      const totalAtt = sortedAtt.length;
+      const presentCount = sortedAtt.filter(a => a.status === 'present').length;
+      const absentCount = sortedAtt.filter(a => a.status === 'absent').length;
+      const holidayCount = sortedAtt.filter(a => a.status === 'holiday').length;
+      const pct = (n) => totalAtt > 0 ? ((n / totalAtt) * 100).toFixed(1) : '0.0';
+
+      const lines = [
+        '=== STUDY & ATTENDANCE TRACKER EXPORT ===',
+        `Exported: ${new Date().toISOString()}`,
+        `Total Study Time: ${formatMinutes(totalMins)} (${totalMins} minutes)`,
+        `Attendance Summary: ${totalAtt} days (Present: ${pct(presentCount)}%, Absent: ${pct(absentCount)}%, Holiday: ${pct(holidayCount)}%)`,
+        '',
+        '[ATTENDANCE]'
+      ];
+
+      for (const a of sortedAtt) {
+        const cleanNote = (a.note || '').replace(/[\r\n]+/g, ' ');
+        lines.push(`${a.date} | ${a.status} | ${cleanNote}`);
+      }
+
+      lines.push('', '[STUDY_SESSIONS]');
+      for (const s of sortedStudy) {
+        const encodedNotes = (s.notes || '').replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n');
+        lines.push(`${s.date} | ${Number(s.minutes) || 0}m | ${encodedNotes}`);
+      }
+
+      return lines.join('\n') + '\n';
+    }
+
+    function parseTxtImport(text) {
+      const attendance = [];
+      const studySessions = [];
+      let section = '';
+      const validStatuses = new Set(['present', 'absent', 'holiday']);
+
+      const lines = text.split(/\r?\n/);
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line || line.startsWith('===') || line.startsWith('Exported:') || line.startsWith('Total Study Time:') || line.startsWith('Attendance Summary:')) {
+          continue;
+        }
+        if (line === '[ATTENDANCE]') {
+          section = 'attendance';
+          continue;
+        }
+        if (line === '[STUDY_SESSIONS]') {
+          section = 'study';
+          continue;
+        }
+
+        if (section === 'attendance') {
+          const parts = line.split('|');
+          if (parts.length >= 2) {
+            const date = parts[0].trim();
+            const status = parts[1].trim().toLowerCase();
+            const note = parts.slice(2).join('|').trim();
+            if (/^\d{4}-\d{2}-\d{2}$/.test(date) && validStatuses.has(status)) {
+              attendance.push({
+                id: 'att-imp-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                date,
+                status,
+                note
+              });
+            }
+          }
+        } else if (section === 'study') {
+          const parts = line.split('|');
+          if (parts.length >= 2) {
+            const date = parts[0].trim();
+            const minsMatch = parts[1].trim().match(/^(\d+)/);
+            const minutes = minsMatch ? Number(minsMatch[1]) : 0;
+            const rawNotes = parts.slice(2).join('|').trim();
+            const notes = rawNotes.replace(/\\n/g, '\n').replace(/\\\\/g, '\\');
+            if (/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+              studySessions.push({
+                id: 'study-imp-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                date,
+                minutes,
+                notes
+              });
+            }
+          }
+        }
+      }
+
+      return { attendance, studySessions };
+    }
+
+    function normalizeImportedData(parsed) {
+      const validStatuses = new Set(['present', 'absent', 'holiday']);
+      const attendance = [];
+      const studySessions = [];
+
+      if (Array.isArray(parsed.attendance)) {
+        for (const a of parsed.attendance) {
+          if (a && /^\d{4}-\d{2}-\d{2}$/.test(String(a.date || '')) && validStatuses.has(String(a.status || '').toLowerCase())) {
+            attendance.push({
+              id: a.id ? String(a.id) : 'att-imp-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+              date: String(a.date),
+              status: String(a.status).toLowerCase(),
+              note: a.note ? String(a.note) : ''
+            });
+          }
+        }
+      }
+
+      if (Array.isArray(parsed.studySessions)) {
+        for (const s of parsed.studySessions) {
+          if (s && /^\d{4}-\d{2}-\d{2}$/.test(String(s.date || ''))) {
+            studySessions.push({
+              id: s.id ? String(s.id) : 'study-imp-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+              date: String(s.date),
+              minutes: Math.max(0, Number(s.minutes) || 0),
+              notes: s.notes ? String(s.notes) : ''
+            });
+          }
+        }
+      }
+
+      return { attendance, studySessions };
+    }
+
+    function applyImportedData(mode) {
+      if (!pendingImportData) return;
+      const { attendance, studySessions } = pendingImportData;
+
+      if (mode === 'replace') {
+        state = {
+          attendance: attendance.map(a => ({ ...a })),
+          studySessions: studySessions.map(s => ({ ...s }))
+        };
+      } else {
+        // Merge: upsert attendance by date, append study sessions with unique IDs
+        for (const a of attendance) {
+          const idx = state.attendance.findIndex(existing => existing.date === a.date);
+          if (idx !== -1) {
+            state.attendance[idx] = { ...state.attendance[idx], status: a.status, note: a.note };
+          } else {
+            state.attendance.push({ ...a });
+          }
+        }
+        for (const s of studySessions) {
+          state.studySessions.push({
+            ...s,
+            id: 'study-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7)
+          });
+        }
+      }
+
+      saveState();
+      renderAll();
+      importModal.classList.add('hidden');
+      pendingImportData = null;
+      showToast(`Imported ${attendance.length} attendance & ${studySessions.length} study records.`);
+    }
+
+    // Event Listeners - Attendance Form
+    cancelAttEditBtn.addEventListener('click', resetAttendanceForm);
+
+    attendanceForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      attFormErrorEl.classList.add('hidden');
+
+      const date = attDateEl.value;
+      const status = getSelectedAttStatus();
+      const note = attNoteEl.value.trim();
+
+      if (!date) {
+        attFormErrorEl.textContent = 'Please select a date.';
+        attFormErrorEl.classList.remove('hidden');
+        return;
+      }
+
+      const editId = editAttIdEl.value;
+      if (editId) {
+        const idx = state.attendance.findIndex(a => a.id === editId);
+        if (idx !== -1) {
+          state.attendance[idx] = { ...state.attendance[idx], date, status, note };
+          showToast('Attendance updated.');
+        }
+      } else {
+        const existingIdx = state.attendance.findIndex(a => a.date === date);
+        if (existingIdx !== -1) {
+          state.attendance[existingIdx] = { ...state.attendance[existingIdx], status, note };
+          showToast(`Attendance updated for ${date}.`);
+        } else {
+          state.attendance.push({
+            id: 'att-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+            date,
+            status,
+            note
+          });
+          showToast('Attendance saved.');
+        }
+      }
+
+      saveState();
+      renderAll();
+      resetAttendanceForm();
+    });
+
+    // Event Listeners - Study Time Form
+    document.querySelectorAll('.preset-time-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const add = Number(btn.dataset.addMins) || 0;
+        const current = (Number(studyHoursEl.value) || 0) * 60 + (Number(studyMinutesEl.value) || 0);
+        const next = Math.min(24 * 60, current + add);
+        studyHoursEl.value = Math.floor(next / 60);
+        studyMinutesEl.value = next % 60;
+      });
+    });
+
+    cancelStudyEditBtn.addEventListener('click', resetStudyForm);
+
+    studyForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      studyFormErrorEl.classList.add('hidden');
+
+      const date = studyDateEl.value;
+      const hrs = Math.max(0, Math.min(24, Number(studyHoursEl.value) || 0));
+      const mins = Math.max(0, Math.min(59, Number(studyMinutesEl.value) || 0));
+      const totalMinutes = hrs * 60 + mins;
+      const notes = studyNotesEl.value.trim();
+
+      if (!date) {
+        studyFormErrorEl.textContent = 'Please select a date.';
+        studyFormErrorEl.classList.remove('hidden');
+        return;
+      }
+
+      if (totalMinutes === 0 && !notes) {
+        studyFormErrorEl.textContent = 'Please enter study time or what you studied.';
+        studyFormErrorEl.classList.remove('hidden');
+        return;
+      }
+
+      const editId = editStudyIdEl.value;
+      if (editId) {
+        const idx = state.studySessions.findIndex(s => s.id === editId);
+        if (idx !== -1) {
+          state.studySessions[idx] = { ...state.studySessions[idx], date, minutes: totalMinutes, notes };
+          showToast('Study session updated.');
+        }
+      } else {
+        state.studySessions.push({
+          id: 'study-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          date,
+          minutes: totalMinutes,
+          notes
+        });
+        showToast('Study session added.');
+      }
+
+      saveState();
+      renderAll();
+      resetStudyForm();
+    });
+
+    // Attendance Log Actions & Filters
+    attendanceLogListEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-att-action]');
+      if (!btn) return;
+      const action = btn.dataset.attAction;
+      const id = btn.dataset.id;
+      if (action === 'edit') {
+        startEditAttendance(id);
+      } else if (action === 'delete') {
+        openConfirmModal(
+          'Delete attendance record?',
+          'This will remove this date from your attendance calculation and pie chart.',
+          () => {
+            state.attendance = state.attendance.filter(a => a.id !== id);
+            saveState();
+            renderAll();
+            if (editAttIdEl.value === id) resetAttendanceForm();
+            showToast('Attendance record deleted.');
+          }
+        );
+      }
+    });
+
+    document.querySelectorAll('.att-filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeAttFilter = btn.dataset.attFilter;
+        document.querySelectorAll('.att-filter-btn').forEach(b => {
+          const isActive = b === btn;
+          b.classList.toggle('bg-white', isActive);
+          b.classList.toggle('text-slate-900', isActive);
+          b.classList.toggle('shadow-sm', isActive);
+          b.classList.toggle('text-slate-600', !isActive);
+        });
+        renderAll();
+      });
+    });
+
+    // Study Log Actions & Search
+    studyLogListEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-study-action]');
+      if (!btn) return;
+      const action = btn.dataset.studyAction;
+      const id = btn.dataset.id;
+      if (action === 'edit') {
+        startEditStudy(id);
+      } else if (action === 'delete') {
+        openConfirmModal(
+          'Delete study session?',
+          'This will remove the study session and recalculate your total study time.',
+          () => {
+            state.studySessions = state.studySessions.filter(s => s.id !== id);
+            saveState();
+            renderAll();
+            if (editStudyIdEl.value === id) resetStudyForm();
+            showToast('Study session deleted.');
+          }
+        );
+      }
+    });
+
+    studySearchInputEl.addEventListener('input', (e) => {
+      studySearchQuery = e.target.value;
+      renderAll();
+    });
+
+    // Export JSON, TXT, CSV
+    exportJsonBtn.addEventListener('click', () => {
+      const payload = {
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        attendance: state.attendance,
+        studySessions: state.studySessions
+      };
+      downloadTextFile(`study-attendance-${getTodayISO()}.json`, JSON.stringify(payload, null, 2), 'application/json;charset=utf-8;');
+      showToast('JSON exported.');
+    });
+
+    exportTxtBtn.addEventListener('click', () => {
+      downloadTextFile(`study-attendance-${getTodayISO()}.txt`, buildTxtExport(), 'text/plain;charset=utf-8;');
+      showToast('TXT exported.');
+    });
+
+    exportCsvBtn.addEventListener('click', () => {
+      const allDates = new Set([
+        ...state.attendance.map(a => a.date),
+        ...state.studySessions.map(s => s.date)
+      ]);
+      if (allDates.size === 0) {
+        showToast('No records to export.');
+        return;
+      }
+
+      const sortedDates = Array.from(allDates).sort((a, b) => b.localeCompare(a));
+      const rows = [['Date', 'Attendance Status', 'Attendance Note', 'Total Time Studied', 'Total Minutes', 'What I Studied']];
+
+      for (const dt of sortedDates) {
+        const att = state.attendance.find(a => a.date === dt);
+        const sessions = state.studySessions.filter(s => s.date === dt);
+        const mins = sessions.reduce((sum, s) => sum + (Number(s.minutes) || 0), 0);
+        const notes = sessions.map(s => s.notes).filter(Boolean).join(' | ');
+
+        rows.push([
+          dt,
+          att ? att.status : '',
+          `"${(att && att.note ? att.note : '').replace(/"/g, '""')}"`,
+          formatMinutes(mins),
+          String(mins),
+          `"${notes.replace(/"/g, '""')}"`
+        ]);
+      }
+
+      downloadTextFile(`study-attendance-log-${getTodayISO()}.csv`, rows.map(r => r.join(',')).join('\n'), 'text/csv;charset=utf-8;');
+      showToast('CSV exported.');
+    });
+
+    // Import JSON / TXT
+    importBtn.addEventListener('click', () => {
+      importFileInput.value = '';
+      importFileInput.click();
+    });
+
+    importFileInput.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        const content = String(reader.result || '');
+        let imported = { attendance: [], studySessions: [] };
+
+        if (file.name.toLowerCase().endsWith('.json') || content.trim().startsWith('{')) {
+          try {
+            const parsed = JSON.parse(content);
+            imported = normalizeImportedData(parsed);
+          } catch (err) {
+            showToast('Invalid JSON file format.');
+            return;
+          }
+        } else {
+          imported = parseTxtImport(content);
+        }
+
+        if (imported.attendance.length === 0 && imported.studySessions.length === 0) {
+          showToast('No valid attendance or study records found in file.');
+          return;
+        }
+
+        pendingImportData = imported;
+        importSummaryText.textContent = `Found ${imported.attendance.length} attendance record(s) and ${imported.studySessions.length} study session(s) in "${file.name}". How would you like to import them?`;
+        importModal.classList.remove('hidden');
+      };
+      reader.onerror = () => {
+        showToast('Could not read the selected file.');
+      };
+      reader.readAsText(file);
+    });
+
+    importCancelBtn.addEventListener('click', () => {
+      importModal.classList.add('hidden');
+      pendingImportData = null;
+    });
+    importMergeBtn.addEventListener('click', () => applyImportedData('merge'));
+    importReplaceBtn.addEventListener('click', () => applyImportedData('replace'));
+
+    // Clear All & Confirm Modal
+    clearAllBtn.addEventListener('click', () => {
+      openConfirmModal(
+        'Clear all data?',
+        'This will permanently remove all attendance records and study sessions from local storage.',
+        () => {
+          state = { attendance: [], studySessions: [] };
+          saveState();
+          renderAll();
+          resetAttendanceForm();
+          resetStudyForm();
+          showToast('All data cleared.');
+        }
+      );
+    });
+
+    confirmCancelBtn.addEventListener('click', closeConfirmModal);
+    confirmOkBtn.addEventListener('click', () => {
+      if (typeof pendingConfirmAction === 'function') {
+        pendingConfirmAction();
+      }
+      closeConfirmModal();
+    });
+
+    function renderTimeBreakdowns() {
+      const todayISO = getTodayISO();
+      const [ty, tm, td] = todayISO.split('-').map(Number);
+      const todayDate = new Date(ty, tm - 1, td);
+
+      // Start of current week (Monday)
+      const dayOfWeek = (todayDate.getDay() + 6) % 7;
+      const weekStart = new Date(todayDate);
+      weekStart.setDate(todayDate.getDate() - dayOfWeek);
+      const weekStartISO = `${weekStart.getFullYear()}-${String(weekStart.getMonth() + 1).padStart(2, '0')}-${String(weekStart.getDate()).padStart(2, '0')}`;
+      const monthPrefix = todayISO.slice(0, 7);
+
+      let todayMins = 0;
+      let weekMins = 0;
+      let monthMins = 0;
+      let rangeMins = 0;
+
+      const startVal = rangeStartDateEl.value;
+      const endVal = rangeEndDateEl.value;
+
+      for (const s of state.studySessions) {
+        const mins = Number(s.minutes) || 0;
+        if (!s.date) continue;
+        if (s.date === todayISO) todayMins += mins;
+        if (s.date >= weekStartISO && s.date <= todayISO) weekMins += mins;
+        if (s.date.startsWith(monthPrefix)) monthMins += mins;
+
+        const afterStart = !startVal || s.date >= startVal;
+        const beforeEnd = !endVal || s.date <= endVal;
+        if (afterStart && beforeEnd) rangeMins += mins;
+      }
+
+      document.getElementById('totalTodayTime').textContent = formatMinutes(todayMins);
+      document.getElementById('totalWeekTime').textContent = formatMinutes(weekMins);
+      document.getElementById('totalMonthTime').textContent = formatMinutes(monthMins);
+      document.getElementById('totalRangeTime').textContent = formatMinutes(rangeMins);
+    }
+
+    rangeStartDateEl.addEventListener('change', renderTimeBreakdowns);
+    rangeEndDateEl.addEventListener('change', renderTimeBreakdowns);
+    resetRangeBtn.addEventListener('click', () => {
+      rangeStartDateEl.value = '';
+      rangeEndDateEl.value = '';
+      renderTimeBreakdowns();
+    });
+
+    // Initialize
+    attDateEl.value = getTodayISO();
+    studyDateEl.value = getTodayISO();
+    loadState();
+    renderAll();
+  </script>
+</body>
+</html>
